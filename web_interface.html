@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rol Yapma ve Sohbet API - Web Arayüzü</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            display: flex;
+            min-height: 600px;
+        }
+        
+        .sidebar {
+            width: 300px;
+            background: #f8f9fa;
+            padding: 30px;
+            border-right: 1px solid #e9ecef;
+        }
+        
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .mode-selector {
+            margin-bottom: 30px;
+        }
+        
+        .mode-selector h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .mode-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .mode-btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .mode-btn.active {
+            background: #007bff;
+            color: white;
+        }
+        
+        .mode-btn:not(.active) {
+            background: #e9ecef;
+            color: #333;
+        }
+        
+        .mode-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .roleplay-settings {
+            margin-top: 20px;
+        }
+        
+        .roleplay-settings input, .roleplay-settings textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            font-family: inherit;
+        }
+        
+        .roleplay-settings textarea {
+            height: 80px;
+            resize: vertical;
+        }
+        
+        .messages {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            background: #fafafa;
+        }
+        
+        .message {
+            margin-bottom: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 80%;
+        }
+        
+        .message.user {
+            background: #007bff;
+            color: white;
+            margin-left: auto;
+        }
+        
+        .message.assistant {
+            background: white;
+            border: 1px solid #e9ecef;
+        }
+        
+        .message.system {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            font-style: italic;
+            text-align: center;
+            max-width: 100%;
+        }
+        
+        .input-area {
+            padding: 30px;
+            background: white;
+            border-top: 1px solid #e9ecef;
+        }
+        
+        .input-container {
+            display: flex;
+            gap: 15px;
+            align-items: flex-end;
+        }
+        
+        .input-container textarea {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            resize: vertical;
+            min-height: 60px;
+            font-family: inherit;
+            font-size: 16px;
+        }
+        
+        .input-container textarea:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+        
+        .send-btn {
+            padding: 15px 30px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        .send-btn:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+        
+        .send-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .status {
+            padding: 10px;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .clear-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        
+        .clear-btn:hover {
+            background: #c82333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎭 Rol Yapma ve Sohbet API</h1>
+            <p>Gemma-2-27B-IT ile desteklenen sansürsüz AI sohbetleri</p>
+        </div>
+        
+        <div id="status" class="status">API'ye bağlanıyor...</div>
+        
+        <div class="main-content">
+            <div class="sidebar">
+                <div class="mode-selector">
+                    <h3>Mod</h3>
+                    <div class="mode-buttons">
+                        <button class="mode-btn active" data-mode="chat">💬 Genel Sohbet</button>
+                        <button class="mode-btn" data-mode="roleplay">🎭 Rol Yapma</button>
+                    </div>
+                </div>
+                
+                <div class="roleplay-settings" id="roleplay-settings" style="display: none;">
+                    <h3>Rol Yapma Ayarları</h3>
+                    <input type="text" id="character" placeholder="Karakter açıklaması...">
+                    <textarea id="scenario" placeholder="Senaryo açıklaması..."></textarea>
+                </div>
+                
+                <button class="clear-btn" onclick="clearConversation()">Sohbeti Temizle</button>
+            </div>
+            
+            <div class="chat-area">
+                <div class="messages" id="messages"></div>
+                
+                <div class="input-area">
+                    <div class="input-container">
+                        <textarea id="messageInput" placeholder="Mesajınızı buraya yazın..." rows="3"></textarea>
+                        <button class="send-btn" id="sendBtn" onclick="sendMessage()">Gönder</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+        let currentMode = 'chat';
+        let conversationId = null;
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAPIStatus();
+            setupEventListeners();
+        });
+        
+        function setupEventListeners() {
+            // Mode buttons
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    switchMode(this.dataset.mode);
+                });
+            });
+            
+            // Enter key to send
+            document.getElementById('messageInput').addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+        }
+        
+        async function checkAPIStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                
+                if (data.status === 'healthy' && data.model_loaded) {
+                    updateStatus('API Bağlandı - Model Hazır', 'connected');
+                } else {
+                    updateStatus('API Bağlandı - Model Yükleniyor...', 'error');
+                }
+            } catch (error) {
+                updateStatus('API Bağlantısı Başarısız', 'error');
+            }
+        }
+        
+        function updateStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+        }
+        
+        function switchMode(mode) {
+            currentMode = mode;
+            conversationId = null; // Reset conversation when switching modes
+            
+            // Update button states
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mode === mode);
+            });
+            
+            // Show/hide roleplay settings
+            const roleplaySettings = document.getElementById('roleplay-settings');
+            roleplaySettings.style.display = mode === 'roleplay' ? 'block' : 'none';
+            
+            // Clear messages
+            document.getElementById('messages').innerHTML = '';
+            
+            // Add mode indicator
+            addMessage('system', `${mode === 'chat' ? 'Genel Sohbet' : 'Rol Yapma'} moduna geçildi`);
+        }
+        
+        async function sendMessage() {
+            const messageInput = document.getElementById('messageInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const message = messageInput.value.trim();
+            
+            if (!message) return;
+            
+            // Disable input
+            sendBtn.disabled = true;
+            sendBtn.textContent = 'Gönderiliyor...';
+            
+            // Add user message to chat
+            addMessage('user', message);
+            messageInput.value = '';
+            
+            try {
+                let requestData = {
+                    message: message,
+                    max_tokens: 1024
+                };
+                
+                if (conversationId) {
+                    requestData.conversation_id = conversationId;
+                }
+                
+                if (currentMode === 'roleplay') {
+                    const character = document.getElementById('character').value;
+                    const scenario = document.getElementById('scenario').value;
+                    
+                    if (character) requestData.character = character;
+                    if (scenario) requestData.scenario = scenario;
+                }
+                
+                const endpoint = currentMode === 'chat' ? '/chat' : '/roleplay';
+                const response = await fetch(`${API_BASE}${endpoint}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestData)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    conversationId = data.conversation_id;
+                    addMessage('assistant', data.response);
+                } else {
+                    addMessage('system', `Hata: ${data.error || 'Bilinmeyen hata'}`);
+                }
+                
+            } catch (error) {
+                addMessage('system', `Bağlantı hatası: ${error.message}`);
+            }
+            
+            // Re-enable input
+            sendBtn.disabled = false;
+            sendBtn.textContent = 'Gönder';
+            messageInput.focus();
+        }
+        
+        function addMessage(role, content) {
+            const messages = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+            messageDiv.textContent = content;
+            messages.appendChild(messageDiv);
+            messages.scrollTop = messages.scrollHeight;
+        }
+        
+        function clearConversation() {
+            conversationId = null;
+            document.getElementById('messages').innerHTML = '';
+            addMessage('system', 'Sohbet temizlendi');
+        }
+    </script>
+</body>
+</html>
